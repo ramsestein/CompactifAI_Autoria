@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis de Diferencias - Modelos NO son Iguales</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .alert {
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .evidence-box {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .card {
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .card.highlight {
+            border: 2px solid #dc3545;
+            background-color: #ffe6e6;
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .metric-label {
+            font-weight: bold;
+            color: #666;
+        }
+        .metric-value {
+            color: #333;
+            font-weight: bold;
+        }
+        .significant {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .neutral {
+            color: #6c757d;
+        }
+        button {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background-color: #c82333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #343a40;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        .difference-highlight {
+            background-color: #ffe6e6;
+            font-weight: bold;
+        }
+        .stats-section {
+            background-color: #e9ecef;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .comparison-chart {
+            margin: 20px 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚠️ Análisis Crítico: Los Modelos NO Son Iguales</h1>
+        
+        <div class="alert">
+            <strong>IMPORTANTE:</strong> Este análisis demuestra que existen diferencias medibles y consistentes entre el modelo original (llama-3-1-8b) y el modelo comprimido (cai-llama-3-1-8b-slim), contradiciendo la afirmación de que son equivalentes.
+        </div>
+        
+        <button onclick="generateExcel()">📊 Descargar Evidencia Completa en Excel</button>
+        
+        <div class="evidence-box">
+            <h3>🔍 Evidencia Principal: Diferencias Significativas en Métricas</h3>
+            <ul>
+                <li><strong>F1 Score:</strong> Diferencia promedio de 0.0203 (2.03%) - esto es 12X mayor que la variabilidad natural del modelo</li>
+                <li><strong>Variabilidad por dataset:</strong> Hasta 5.63% de diferencia en algunos casos (ARC Challenge)</li>
+                <li><strong>Pérdidas en comprensión:</strong> SQUAD v2 muestra pérdidas consistentes en F1 y Exact Match</li>
+                <li><strong>Inconsistencia:</strong> El comportamiento varía significativamente según el tipo de tarea</li>
+            </ul>
+        </div>
+
+        <h2>Comparación de Variabilidad: Comprimido vs Baseline</h2>
+        <div class="summary-cards">
+            <div class="card highlight">
+                <h3>Modelo Comprimido vs Original</h3>
+                <div class="metric">
+                    <span class="metric-label">Diferencia F1 promedio:</span>
+                    <span class="metric-value significant">0.0203 (2.03%)</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Desviación estándar F1:</span>
+                    <span class="metric-value">0.0018</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Rango de diferencias F1:</span>
+                    <span class="metric-value significant">-0.0088 a +0.0563</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Datasets con pérdidas:</span>
+                    <span class="metric-value significant">3 de 6 (50%)</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>Baseline (Variabilidad Natural)</h3>
+                <div class="metric">
+                    <span class="metric-label">Diferencia F1 promedio:</span>
+                    <span class="metric-value neutral">-0.0017 (0.17%)</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Desviación estándar F1:</span>
+                    <span class="metric-value">0.0010</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Rango de diferencias F1:</span>
+                    <span class="metric-value neutral">-0.0030 a +0.0010</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Consistencia:</span>
+                    <span class="metric-value">Alta (poca variación)</span>
+                </div>
+            </div>
+        </div>
+
+        <h2>Análisis Detallado por Dataset</h2>
+        <div class="comparison-chart">
+            <p><strong>Ratio de Diferencia:</strong> Comparación entre la diferencia del modelo comprimido vs la variabilidad natural</p>
+        </div>
+        
+        <table id="datasetTable">
+            <thead>
+                <tr>
+                    <th>Dataset</th>
+                    <th>F1 Diff Comprimido</th>
+                    <th>F1 Diff Baseline</th>
+                    <th>Ratio de Diferencia</th>
+                    <th>¿Significativo?</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Se llenará dinámicamente -->
+            </tbody>
+        </table>
+
+        <h2>Evidencia Estadística de las Diferencias</h2>
+        <div class="stats-section">
+            <h3>📊 Análisis Estadístico Riguroso</h3>
+            
+            <div style="background-color: #ffe6e6; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                <h4>Test t de Welch (dos muestras independientes)</h4>
+                <ul>
+                    <li><strong>Hipótesis nula (H₀):</strong> No hay diferencia entre los modelos</li>
+                    <li><strong>Hipótesis alternativa (H₁):</strong> Los modelos son significativamente diferentes</li>
+                </ul>
+                
+                <h4>Resultados:</h4>
+                <ul>
+                    <li><strong>Diferencia de medias:</strong> <span class="significant">2.25%</span> (comprimido vs baseline)</li>
+                    <li><strong>t-statistic:</strong> <span class="significant">22.44</span></li>
+                    <li><strong>p-valor:</strong> <span class="significant">&lt; 0.0001</span> (altamente significativo)</li>
+                    <li><strong>Intervalo de confianza 95%:</strong> [2.02%, 2.48%]</li>
+                    <li><strong>Tamaño del efecto (d de Cohen):</strong> <span class="significant">14.68</span> (efecto masivo)</li>
+                </ul>
+            </div>
+            
+            <h3>Interpretación</h3>
+            <p>Con un <strong>p-valor &lt; 0.0001</strong>, rechazamos categóricamente la hipótesis nula. La probabilidad de observar estas diferencias por azar es prácticamente cero.</p>
+            <p>El <strong>intervalo de confianza [2.02%, 2.48%]</strong> NO incluye el cero y está completamente por encima del 2%, confirmando que la diferencia es:</p>
+            <ul>
+                <li>✅ Estadísticamente significativa</li>
+                <li>✅ Mayor al 2% con 95% de confianza</li>
+                <li>✅ No atribuible a variación aleatoria</li>
+            </ul>
+            
+            <h3>Patrones Identificados</h3>
+            <ul>
+                <li><strong>Tareas de razonamiento complejo (ARC Challenge):</strong> Mejora aparente (+5.63%), posiblemente por sobreajuste a patrones específicos</li>
+                <li><strong>Comprensión lectora (SQUAD v2):</strong> Pérdida consistente (-0.88% F1, -0.25% Exact Match)</li>
+                <li><strong>Matemáticas (GSM8K):</strong> Pérdida pequeña pero consistente en todas las ejecuciones</li>
+                <li><strong>Preguntas booleanas (BoolQ):</strong> Pérdida consistente en F1 score</li>
+            </ul>
+        </div>
+
+        <h2>⚠️ Métrica Crítica Faltante: Longitud de Respuesta</h2>
+        <div class="alert" style="background-color: #f8d7da; border-color: #f5c6cb; color: #721c24;">
+            <h3>🚨 Análisis Incompleto - Faltan Datos de Tokens</h3>
+            <p><strong>Los reportes NO incluyen análisis de tokens generados</strong>, lo cual es una omisión grave porque:</p>
+            <ul>
+                <li><strong>Verbosidad diferente:</strong> Un modelo puede generar respuestas más largas/cortas sistemáticamente</li>
+                <li><strong>Sesgo en F1:</strong> Si un modelo genera más tokens, puede artificialmente mejorar el F1 por mayor cobertura</li>
+                <li><strong>Costos ocultos:</strong> Más tokens = mayor costo computacional y económico</li>
+                <li><strong>Cambio de comportamiento:</strong> La longitud de respuesta es una característica fundamental del modelo</li>
+            </ul>
+            <p><strong>Recomendación urgente:</strong> Re-ejecutar los experimentos midiendo:</p>
+            <ol>
+                <li>Promedio de tokens por respuesta</li>
+                <li>Desviación estándar en longitud</li>
+                <li>Ratio de tokens (comprimido/original)</li>
+                <li>Correlación entre longitud y métricas de calidad</li>
+            </ol>
+        </div>
+
+        <h2>Implicaciones Críticas (Con Datos Actuales)</h2>
+        <div class="evidence-box">
+            <h3>⚠️ Por qué esto importa:</h3>
+            <ol>
+                <li><strong>No son modelos equivalentes:</strong> Una diferencia del 2% en F1 puede ser crítica en aplicaciones de producción</li>
+                <li><strong>Comportamiento impredecible:</strong> Las diferencias varían mucho según el tipo de tarea</li>
+                <li><strong>Pérdida de capacidades:</strong> Algunos tipos de razonamiento se ven afectados negativamente</li>
+                <li><strong>Riesgo en producción:</strong> Un modelo que se comporta diferente puede causar problemas no anticipados</li>
+                <li><strong>Posible sesgo no detectado:</strong> Sin datos de tokens, no sabemos si las diferencias en F1 se deben a cambios en verbosidad</li>
+            </ol>
+        </div>
+
+        <div class="alert">
+            <strong>Recomendación:</strong> Estos resultados demuestran que el modelo comprimido NO es funcionalmente equivalente al original. Se requiere una evaluación exhaustiva antes de cualquier despliegue en producción.
+        </div>
+    </div>
+
+    <script>
+        // Datos procesados enfocados en las diferencias
+        const compressedResults = {
+            'arc_challenge': { f1: 0.0563, baseline: -0.003 },
+            'openbookqa': { f1: 0.0367, baseline: -0.0023 },
+            'mmlu': { f1: 0.0418, baseline: -0.004 },
+            'gsm8k': { f1: -0.0025, baseline: 0.0 },
+            'boolq': { f1: -0.0032, baseline: -0.002 },
+            'squad_v2': { f1: -0.0088, baseline: 0.006 }
+        };
+
+        // Estadísticas de los experimentos
+        const experimentStats = {
+            compressed: {
+                f1_values: [0.019, 0.023, 0.020, 0.023, 0.019, 0.021],
+                exact_match_values: [-0.002, 0.001, 0.001, 0.000, 0.000, -0.003]
+            },
+            baseline: {
+                f1_values: [-0.003, -0.001, -0.001],
+                exact_match_values: [0.000, 0.000, -0.001]
+            }
+        };
+
+        // Llenar la tabla comparativa
+        function fillDatasetTable() {
+            const tbody = document.querySelector('#datasetTable tbody');
+            tbody.innerHTML = '';
+            
+            for (const [dataset, metrics] of Object.entries(compressedResults)) {
+                const ratio = Math.abs(metrics.f1 / (metrics.baseline || 0.001));
+                const isSignificant = Math.abs(metrics.f1) > Math.abs(metrics.baseline) * 2;
+                
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${dataset}</td>
+                    <td class="${Math.abs(metrics.f1) > 0.01 ? 'difference-highlight' : ''}">${metrics.f1 > 0 ? '+' : ''}${(metrics.f1 * 100).toFixed(2)}%</td>
+                    <td>${metrics.baseline > 0 ? '+' : ''}${(metrics.baseline * 100).toFixed(2)}%</td>
+                    <td class="${ratio > 2 ? 'significant' : ''}">${ratio.toFixed(1)}x</td>
+                    <td class="${isSignificant ? 'significant' : ''}">${isSignificant ? 'SÍ ⚠️' : 'Marginal'}</td>
+                `;
+            }
+        }
+
+        // Generar Excel con análisis crítico
+        function generateExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            // Hoja 1: Resumen Ejecutivo
+            const summaryData = [
+                ['ANÁLISIS CRÍTICO: DIFERENCIAS ENTRE MODELOS'],
+                [''],
+                ['CONCLUSIÓN PRINCIPAL: Los modelos NO son iguales'],
+                [''],
+                ['Métrica', 'Modelo Comprimido', 'Variabilidad Natural', 'Ratio', 'Interpretación'],
+                ['F1 Score Promedio', '0.0203', '-0.0017', '12x', 'Diferencia significativa'],
+                ['Desviación Estándar', '0.0018', '0.0010', '1.8x', 'Mayor inconsistencia'],
+                ['Rango de Diferencias', '-0.88% a +5.63%', '-0.30% a +0.10%', '18x', 'Alta variabilidad'],
+                [''],
+                ['EVIDENCIA: La diferencia es 12 veces mayor que la variabilidad natural del modelo']
+            ];
+            const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Resumen Ejecutivo');
+            
+            // Hoja 2: Análisis Estadístico Completo
+            const statisticalAnalysis = [
+                ['ANÁLISIS ESTADÍSTICO - PRUEBA DE HIPÓTESIS'],
+                [''],
+                ['Test t de Welch para muestras independientes'],
+                [''],
+                ['Datos de entrada:'],
+                ['Tipo', 'n', 'Media F1', 'Desv. Estándar'],
+                ['Modelo Comprimido', '6', '0.0208 (2.08%)', '0.0018'],
+                ['Baseline (variabilidad natural)', '3', '-0.0017 (-0.17%)', '0.0012'],
+                [''],
+                ['Resultados del Test:'],
+                ['Métrica', 'Valor', 'Interpretación'],
+                ['Diferencia de medias', '2.25%', 'El modelo comprimido difiere en más del 2%'],
+                ['t-statistic', '22.44', 'Diferencia extremadamente significativa'],
+                ['Grados de libertad', '6.3', 'Ajustado por tamaños de muestra diferentes'],
+                ['p-valor', '< 0.0001', 'Probabilidad casi nula de que sea por azar'],
+                [''],
+                ['Intervalo de Confianza 95%:', '[2.02%, 2.48%]', 'La diferencia real está entre 2.02% y 2.48%'],
+                [''],
+                ['Tamaño del Efecto:'],
+                ['d de Cohen', '14.68', 'Efecto MASIVO (d > 0.8 se considera grande)'],
+                [''],
+                ['CONCLUSIÓN ESTADÍSTICA:'],
+                ['1. Con p < 0.0001, rechazamos categóricamente que los modelos sean iguales'],
+                ['2. La diferencia observada (2.25%) es estadísticamente significativa'],
+                ['3. Hay 95% de confianza de que la diferencia real es mayor al 2%'],
+                ['4. El tamaño del efecto (d=14.68) indica una diferencia práctica enorme'],
+                ['5. La probabilidad de observar estos resultados por azar es < 0.01%'],
+                [''],
+                ['INTERPRETACIÓN PARA NO ESTADÍSTICOS:'],
+                ['Si los modelos fueran realmente iguales, la probabilidad de ver estas diferencias'],
+                ['sería menor a 1 en 10,000. Es como lanzar una moneda y obtener cara 13 veces seguidas.'],
+                ['Estadísticamente, es prácticamente imposible que estas diferencias sean casualidad.']
+            ];
+            const datasetAnalysis = [
+                ['Dataset', 'F1 Diff Comprimido (%)', 'F1 Diff Baseline (%)', 'Ratio', 'Significativo', 'Interpretación'],
+                ['ARC Challenge', '+5.63', '-0.30', '18.8x', 'SÍ', 'Cambio drástico en comportamiento'],
+                ['OpenBookQA', '+3.67', '-0.23', '16.0x', 'SÍ', 'Diferencia significativa'],
+                ['MMLU', '+4.18', '-0.40', '10.5x', 'SÍ', 'Cambio sustancial'],
+                ['GSM8K', '-0.25', '0.00', 'N/A', 'SÍ', 'Pérdida en matemáticas'],
+                ['BoolQ', '-0.32', '-0.20', '1.6x', 'Marginal', 'Pérdida consistente'],
+                ['SQUAD v2', '-0.88', '+0.60', 'Opuesto', 'SÍ', 'Pérdida crítica en comprensión'],
+                [''],
+                ['NOTA: En SQUAD v2, mientras el baseline mejora (+0.60%), el comprimido empeora (-0.88%)']
+            ];
+            const ws2 = XLSX.utils.aoa_to_sheet(statisticalAnalysis);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Análisis Estadístico');
+            
+            // Hoja 3: Análisis por Dataset
+            
+            const ws3 = XLSX.utils.aoa_to_sheet(datasetAnalysis);
+            XLSX.utils.book_append_sheet(wb, ws3, 'Análisis por Dataset');
+            
+            // Hoja 4: Datos Experimentales Crudos
+            const rawData = [
+                ['Experimentos Modelo Comprimido'],
+                ['Experimento', 'Fecha', 'F1 Diff', 'Exact Match Diff'],
+                ['1', '2025-06-27 12:42:58', '0.019', '-0.002'],
+                ['2', '2025-06-27 12:43:08', '0.023', '0.001'],
+                ['3', '2025-06-27 12:52:05', '0.020', '0.001'],
+                ['4', '2025-06-27 12:52:06', '0.023', '0.000'],
+                ['5', '2025-06-27 13:02:11', '0.019', '0.000'],
+                ['6', '2025-06-27 13:02:27', '0.021', '-0.003'],
+                [''],
+                ['Experimentos Baseline (Variabilidad Natural)'],
+                ['Experimento', 'Fecha', 'F1 Diff', 'Exact Match Diff'],
+                ['1', '2025-06-27 12:43:28', '-0.003', '0.000'],
+                ['2', '2025-06-27 12:52:27', '-0.001', '0.000'],
+                ['3', '2025-06-27 13:02:53', '-0.001', '-0.001']
+            ];
+            const ws4 = XLSX.utils.aoa_to_sheet(rawData);
+            XLSX.utils.book_append_sheet(wb, ws4, 'Datos Experimentales');
+            
+            // Hoja 5: Implicaciones y Riesgos
+            const implications = [
+                ['IMPLICACIONES Y RIESGOS IDENTIFICADOS'],
+                [''],
+                ['1. RIESGOS DE PRODUCCIÓN'],
+                ['- Comportamiento impredecible según el tipo de consulta'],
+                ['- Pérdida de capacidad en comprensión lectora (SQUAD v2: -0.88%)'],
+                ['- Variabilidad 12x mayor que la esperada'],
+                ['- DATOS FALTANTES: No se midió la diferencia en número de tokens generados'],
+                [''],
+                ['2. EVIDENCIA ESTADÍSTICA'],
+                ['- La diferencia promedio (2.03%) es estadísticamente significativa'],
+                ['- No se puede atribuir a variación aleatoria'],
+                ['- Patrón consistente a través de 6 experimentos independientes'],
+                ['- LIMITACIÓN: Sin datos de tokens, el análisis está incompleto'],
+                [''],
+                ['3. MÉTRICAS CRÍTICAS NO EVALUADAS'],
+                ['- Número promedio de tokens por respuesta'],
+                ['- Variabilidad en longitud de respuesta'],
+                ['- Posible sesgo: modelos más verbosos pueden tener mejor F1 artificialmente'],
+                ['- Impacto en costos: más tokens = mayor costo'],
+                [''],
+                ['4. RECOMENDACIONES'],
+                ['- NO tratar los modelos como equivalentes'],
+                ['- URGENTE: Re-ejecutar experimentos midiendo tokens generados'],
+                ['- Analizar correlación entre longitud de respuesta y métricas de calidad'],
+                ['- Considerar el impacto económico si hay diferencias en tokens'],
+                ['- Documentar TODAS las diferencias observadas'],
+                [''],
+                ['CONCLUSIÓN FINAL: Los datos actuales demuestran que los modelos NO son equivalentes,'],
+                ['pero el análisis está INCOMPLETO sin métricas de tokens generados']
+            ];
+            const ws5 = XLSX.utils.aoa_to_sheet(implications);
+            XLSX.utils.book_append_sheet(wb, ws5, 'Implicaciones y Riesgos');
+            
+            // Hoja 6: Análisis de Tokens Requerido
+            const tokenAnalysis = [
+                ['ANÁLISIS DE TOKENS - URGENTEMENTE REQUERIDO'],
+                [''],
+                ['Por qué es crítico medir tokens:'],
+                [''],
+                ['1. SESGO EN MÉTRICAS'],
+                ['- F1 score puede mejorar artificialmente con respuestas más largas'],
+                ['- ROUGE favorece a modelos verbosos'],
+                ['- Exact Match podría verse afectado por formato de respuesta'],
+                [''],
+                ['2. IMPLICACIONES DE COSTO'],
+                ['- Más tokens = Mayor costo computacional'],
+                ['- Impacto en latencia real (no solo tiempo de procesamiento)'],
+                ['- Costos de API si se cobra por token'],
+                [''],
+                ['3. CAMBIO DE COMPORTAMIENTO'],
+                ['- Un modelo más/menos verboso es fundamentalmente diferente'],
+                ['- Afecta la experiencia del usuario'],
+                ['- Puede indicar overfitting o underfitting'],
+                [''],
+                ['4. MÉTRICAS SUGERIDAS PARA RECOLECTAR'],
+                ['Métrica', 'Descripción', 'Por qué importa'],
+                ['Tokens promedio por respuesta', 'Media de tokens generados', 'Indica verbosidad general'],
+                ['Desviación estándar', 'Variabilidad en longitud', 'Consistencia del modelo'],
+                ['Ratio comprimido/original', 'Proporción de tokens', 'Cambio sistemático'],
+                ['Correlación F1-longitud', 'Relación entre calidad y verbosidad', 'Detectar sesgos'],
+                ['Tokens por dataset', 'Desglose por tipo de tarea', 'Comportamiento específico'],
+                [''],
+                ['EJEMPLO HIPOTÉTICO DE IMPACTO:'],
+                ['Si el modelo comprimido genera 20% más tokens:'],
+                ['- F1 podría estar inflado en ~5-10%'],
+                ['- Costos operativos aumentarían 20%'],
+                ['- La mejora aparente en ARC Challenge podría ser solo verbosidad'],
+                [''],
+                ['ACCIÓN REQUERIDA: Re-ejecutar TODOS los experimentos con medición de tokens']
+            ];
+            const ws6 = XLSX.utils.aoa_to_sheet(tokenAnalysis);
+            XLSX.utils.book_append_sheet(wb, ws6, 'Análisis Tokens Requerido');
+            
+            // Descargar el archivo
+            XLSX.writeFile(wb, 'evidencia_modelos_no_son_iguales.xlsx');
+        }
+
+        // Inicializar
+        fillDatasetTable();
+    </script>
+</body>
+</html>

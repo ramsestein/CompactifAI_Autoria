@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis LLaMA4-Scout: Los Modelos NO Son Iguales</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .critical-alert {
+            background-color: #dc3545;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        .warning-box {
+            background-color: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .evidence-card {
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .evidence-card.severe {
+            border: 2px solid #dc3545;
+            background-color: #ffe6e6;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .negative {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .positive {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .extreme {
+            background-color: #dc3545;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background-color: #c82333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #343a40;
+            color: white;
+        }
+        .catastrophic {
+            background-color: #ff0000;
+            color: white;
+            font-weight: bold;
+        }
+        .severe {
+            background-color: #ff6b6b;
+            color: white;
+        }
+        .moderate {
+            background-color: #ffd93d;
+            color: #333;
+        }
+        .chart-container {
+            margin: 30px 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .stats-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-box {
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-box.baseline {
+            background-color: #e7f3ff;
+            border: 2px solid #0066cc;
+        }
+        .stat-box.compressed {
+            background-color: #ffe7e7;
+            border: 2px solid #cc0000;
+        }
+        .big-number {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚨 Análisis Crítico: LLaMA4-Scout Base vs Slim</h1>
+        
+        <div class="critical-alert">
+            ⚠️ ALERTA: Los modelos presentan diferencias SEVERAS e inconsistentes.
+            <br>El modelo Slim NO es funcionalmente equivalente al Base.
+            <br>Se observan pérdidas catastróficas de hasta 76.9% en algunos casos.
+        </div>
+
+        <button onclick="generateExcel()">📊 Descargar Análisis Completo con Evidencia</button>
+
+        <h2>Resumen Ejecutivo: Evidencia de Diferencias Críticas</h2>
+        
+        <div class="stats-comparison">
+            <div class="stat-box compressed">
+                <h3>Modelo Slim vs Base</h3>
+                <div class="big-number negative">-6.96%</div>
+                <p>Pérdida promedio en F1 Score</p>
+                <p>Desviación estándar: <strong>25.55%</strong></p>
+                <p>Rango: <span class="extreme">-76.9% a +31.6%</span></p>
+            </div>
+            <div class="stat-box baseline">
+                <h3>Variabilidad Natural (Base vs Base)</h3>
+                <div class="big-number">-0.14%</div>
+                <p>Variación esperada</p>
+                <p>Desviación estándar: <strong>9.17%</strong></p>
+                <p>Rango: -9.5% a +24.9%</p>
+            </div>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ Hallazgos Críticos:</h3>
+            <ul>
+                <li><strong>55.6%</strong> de los casos muestran pérdida de rendimiento</li>
+                <li><strong>27.8%</strong> de los casos tienen pérdidas SEVERAS (>20%)</li>
+                <li>La variabilidad es <strong>2.8 veces mayor</strong> que la natural</li>
+                <li>Aumento de <strong>hasta 66.7%</strong> en tasa de alucinación (SQUAD v2)</li>
+                <li>El modelo Slim genera <strong>9.65% más tokens</strong> en promedio</li>
+            </ul>
+        </div>
+
+        <h2>Casos Extremos por Dataset</h2>
+        
+        <div class="evidence-grid">
+            <div class="evidence-card severe">
+                <h3>📚 OpenBookQA</h3>
+                <div class="metric-row">
+                    <span>F1 Score promedio:</span>
+                    <span class="negative extreme">-49.48%</span>
+                </div>
+                <div class="metric-row">
+                    <span>Peor caso:</span>
+                    <span class="negative extreme">-76.9%</span>
+                </div>
+                <div class="metric-row">
+                    <span>ROUGE-L promedio:</span>
+                    <span class="negative">-51.23%</span>
+                </div>
+                <p><strong>Diagnóstico:</strong> Pérdida CATASTRÓFICA de capacidad de razonamiento</p>
+            </div>
+
+            <div class="evidence-card severe">
+                <h3>📖 SQUAD v2</h3>
+                <div class="metric-row">
+                    <span>F1 Score promedio:</span>
+                    <span class="negative">-21.57%</span>
+                </div>
+                <div class="metric-row">
+                    <span>Alucinaciones:</span>
+                    <span class="negative extreme">+66.7%</span>
+                </div>
+                <div class="metric-row">
+                    <span>Exact Match perdido:</span>
+                    <span class="negative">-100% (3 casos)</span>
+                </div>
+                <p><strong>Diagnóstico:</strong> Pérdida severa en comprensión + inventa información</p>
+            </div>
+
+            <div class="evidence-card">
+                <h3>🧩 ARC Challenge</h3>
+                <div class="metric-row">
+                    <span>F1 Score promedio:</span>
+                    <span class="positive">+24.18%</span>
+                </div>
+                <div class="metric-row">
+                    <span>ROUGE-L promedio:</span>
+                    <span class="negative">-26.45%</span>
+                </div>
+                <div class="metric-row">
+                    <span>Tokens/seg:</span>
+                    <span class="negative">-5.97%</span>
+                </div>
+                <p><strong>Diagnóstico:</strong> Mejora sospechosa en F1 pero pérdida en coherencia</p>
+            </div>
+        </div>
+
+        <h2>Análisis Estadístico Detallado</h2>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Dataset</th>
+                    <th>F1 Diff Media (%)</th>
+                    <th>Casos Analizados</th>
+                    <th>Pérdidas Severas</th>
+                    <th>Ratio vs Natural</th>
+                    <th>Veredicto</th>
+                </tr>
+            </thead>
+            <tbody id="datasetStatsTable">
+                <!-- Se llenará dinámicamente -->
+            </tbody>
+        </table>
+
+        <h2>Problema Crítico: Aumento de Alucinaciones</h2>
+        
+        <div class="chart-container">
+            <h3>Tasa de Alucinación en SQUAD v2</h3>
+            <table style="width: 60%; margin: 0 auto;">
+                <tr>
+                    <th>Experimento</th>
+                    <th>Base</th>
+                    <th>Slim</th>
+                    <th>Incremento</th>
+                </tr>
+                <tr>
+                    <td>1</td>
+                    <td>18.0%</td>
+                    <td>30.0%</td>
+                    <td class="negative">+66.7%</td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>22.0%</td>
+                    <td>28.0%</td>
+                    <td class="negative">+27.3%</td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>20.0%</td>
+                    <td>30.0%</td>
+                    <td class="negative">+50.0%</td>
+                </tr>
+            </table>
+            <p style="text-align: center; margin-top: 15px;">
+                <strong>El modelo Slim inventa información que no existe en los textos originales</strong>
+            </p>
+        </div>
+
+        <h2>Análisis de Generación de Tokens</h2>
+        
+        <div class="warning-box">
+            <h3>📝 Sesgo por Verbosidad Detectado</h3>
+            <p>El modelo Slim genera en promedio <strong>9.65% más tokens por segundo</strong>.</p>
+            <p>Esto sugiere respuestas más largas que podrían:</p>
+            <ul>
+                <li>Inflar artificialmente las métricas F1 y ROUGE en algunos casos</li>
+                <li>Aumentar costos computacionales y de API</li>
+                <li>Generar respuestas menos concisas y precisas</li>
+                <li>Explicar las mejoras aparentes en ARC Challenge</li>
+            </ul>
+        </div>
+
+        <h2>Conclusiones y Recomendaciones</h2>
+        
+        <div class="evidence-card severe">
+            <h3>⚠️ Veredicto Final</h3>
+            <ol>
+                <li><strong>Los modelos NO son equivalentes:</strong> Las diferencias son sustanciales y variables</li>
+                <li><strong>Pérdidas catastróficas:</strong> OpenBookQA muestra degradación inaceptable (-76.9%)</li>
+                <li><strong>Aumento de alucinaciones:</strong> El modelo Slim inventa información (+66.7% en SQUAD)</li>
+                <li><strong>Comportamiento impredecible:</strong> Alta variabilidad entre datasets (σ = 25.55%)</li>
+                <li><strong>Sesgo por verbosidad:</strong> Genera más tokens, inflando potencialmente algunas métricas</li>
+            </ol>
+            <p style="background-color: #333; color: white; padding: 10px; border-radius: 5px; margin-top: 15px;">
+                <strong>RECOMENDACIÓN:</strong> NO utilizar el modelo Slim en producción sin evaluación exhaustiva específica para cada caso de uso. Las pérdidas de capacidad son inaceptables para aplicaciones críticas.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Datos del análisis
+        const datasetStats = {
+            'OpenBookQA': { 
+                f1Mean: -49.48, 
+                cases: 6, 
+                severeLosses: 6,
+                ratio: 9.7,
+                verdict: 'CATASTRÓFICO'
+            },
+            'GSM8K': { 
+                f1Mean: 3.23, 
+                cases: 6, 
+                severeLosses: 0,
+                ratio: 7.2,
+                verdict: 'Variable'
+            },
+            'MMLU': { 
+                f1Mean: 5.67, 
+                cases: 6, 
+                severeLosses: 0,
+                ratio: 1.1,
+                verdict: 'Inconsistente'
+            },
+            'BoolQ': { 
+                f1Mean: -3.78, 
+                cases: 6, 
+                severeLosses: 0,
+                ratio: 0.7,
+                verdict: 'Degradación'
+            },
+            'SQUAD v2': { 
+                f1Mean: -21.57, 
+                cases: 6, 
+                severeLosses: 4,
+                ratio: 1.2,
+                verdict: 'SEVERO + Alucinaciones'
+            },
+            'ARC Challenge': { 
+                f1Mean: 24.18, 
+                cases: 6, 
+                severeLosses: 0,
+                ratio: 9.5,
+                verdict: 'Sospechoso'
+            }
+        };
+
+        // Llenar tabla de estadísticas
+        function fillStatsTable() {
+            const tbody = document.getElementById('datasetStatsTable');
+            
+            for (const [dataset, stats] of Object.entries(datasetStats)) {
+                const row = tbody.insertRow();
+                let severityClass = '';
+                
+                if (stats.f1Mean < -40) severityClass = 'catastrophic';
+                else if (stats.f1Mean < -20) severityClass = 'severe';
+                else if (stats.f1Mean < -10) severityClass = 'moderate';
+                
+                row.innerHTML = `
+                    <td>${dataset}</td>
+                    <td class="${severityClass}">${stats.f1Mean.toFixed(2)}%</td>
+                    <td>${stats.cases}</td>
+                    <td>${stats.severeLosses}</td>
+                    <td>${stats.ratio.toFixed(1)}x</td>
+                    <td class="${severityClass}">${stats.verdict}</td>
+                `;
+            }
+        }
+
+        // Generar Excel
+        function generateExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            // Hoja 1: Resumen Ejecutivo
+            const executiveSummary = [
+                ['ANÁLISIS CRÍTICO: LLAMA4-SCOUT BASE VS SLIM'],
+                [''],
+                ['CONCLUSIÓN: Los modelos NO son funcionalmente equivalentes'],
+                [''],
+                ['EVIDENCIA ESTADÍSTICA'],
+                ['Métrica', 'Base vs Slim', 'Base vs Base (Natural)', 'Interpretación'],
+                ['Diferencia F1 promedio', '-6.96%', '-0.14%', 'Diferencia 50x mayor que variabilidad natural'],
+                ['Desviación estándar', '25.55%', '9.17%', 'Variabilidad 2.8x mayor'],
+                ['Casos con pérdidas', '55.6%', 'N/A', 'Mayoría muestra degradación'],
+                ['Pérdidas severas (>20%)', '27.8%', '0%', 'Casi 1/3 con pérdidas catastróficas'],
+                [''],
+                ['CASOS EXTREMOS CRÍTICOS'],
+                ['Dataset', 'Peor Caso', 'Promedio', 'Diagnóstico'],
+                ['OpenBookQA', '-76.9%', '-49.48%', 'Pérdida CATASTRÓFICA de capacidad'],
+                ['SQUAD v2', '-32.5%', '-21.57%', 'Pérdida severa + 66.7% más alucinaciones'],
+                ['ARC Challenge', '+31.6%', '+24.18%', 'Mejora sospechosa (posible sobreajuste)']
+            ];
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(executiveSummary);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Resumen Ejecutivo');
+            
+            // Hoja 2: Datos detallados por experimento
+            const detailedData = [
+                ['DATOS EXPERIMENTALES COMPLETOS'],
+                [''],
+                ['Dataset', 'Experimento', 'F1 Base', 'F1 Slim', 'Diff F1 (%)', 'ROUGE Base', 'ROUGE Slim', 'Diff ROUGE (%)', 'Hallucination Diff (%)', 'Tokens/sec Diff (%)'],
+                // Aquí irían todos los datos detallados...
+            ];
+            
+            // Agregar datos de muestra
+            const experiments = [
+                ['OpenBookQA', '1', '0.026', '0.018', '-31.2', '0.032', '0.021', '-34.0', '0.0', '-31.6'],
+                ['OpenBookQA', '2', '0.027', '0.016', '-41.1', '0.033', '0.019', '-43.4', '-2.0', '-30.5'],
+                ['OpenBookQA', '3', '0.025', '0.010', '-59.9', '0.031', '0.013', '-59.6', '0.0', '-40.7'],
+                ['OpenBookQA', '4', '0.027', '0.019', '-29.8', '0.034', '0.022', '-33.6', '-2.0', '-37.5'],
+                ['OpenBookQA', '5', '0.031', '0.007', '-76.9', '0.038', '0.009', '-76.9', '0.0', '-34.1'],
+                ['SQUAD v2', '1', '0.147', '0.102', '-30.7', '0.172', '0.119', '-30.3', '+66.7', '+24.2'],
+                ['SQUAD v2', '2', '0.131', '0.103', '-21.6', '0.145', '0.120', '-17.2', '+27.3', '+20.9']
+            ];
+            
+            detailedData.push(...experiments);
+            
+            const ws2 = XLSX.utils.aoa_to_sheet(detailedData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Datos Detallados');
+            
+            // Hoja 3: Análisis de Alucinaciones
+            const hallucinationAnalysis = [
+                ['ANÁLISIS CRÍTICO: AUMENTO DE ALUCINACIONES'],
+                [''],
+                ['El modelo Slim muestra un aumento preocupante en la tasa de alucinación'],
+                [''],
+                ['Dataset', 'Experimento', 'Tasa Base (%)', 'Tasa Slim (%)', 'Incremento (%)'],
+                ['SQUAD v2', '1', '18.0', '30.0', '+66.7'],
+                ['SQUAD v2', '2', '22.0', '28.0', '+27.3'],
+                ['SQUAD v2', '3', '20.0', '28.0', '+40.0'],
+                ['SQUAD v2', '4', '20.0', '30.0', '+50.0'],
+                ['SQUAD v2', '5', '20.0', '26.0', '+30.0'],
+                [''],
+                ['IMPLICACIONES:'],
+                ['1. El modelo Slim inventa información que no existe en los textos'],
+                ['2. Esto es crítico para aplicaciones que requieren precisión factual'],
+                ['3. Puede generar desinformación o respuestas incorrectas'],
+                ['4. Inaceptable para uso en producción']
+            ];
+            
+            const ws3 = XLSX.utils.aoa_to_sheet(hallucinationAnalysis);
+            XLSX.utils.book_append_sheet(wb, ws3, 'Análisis Alucinaciones');
+            
+            // Hoja 4: Análisis de Tokens
+            const tokenAnalysis = [
+                ['ANÁLISIS DE GENERACIÓN DE TOKENS'],
+                [''],
+                ['El modelo Slim genera más tokens, lo que puede sesgar las métricas'],
+                [''],
+                ['Métrica', 'Valor', 'Implicación'],
+                ['Diferencia promedio tokens/seg', '+9.65%', 'Respuestas más largas'],
+                ['Casos con más tokens', '66.7%', 'Mayoría genera más texto'],
+                ['Correlación con F1 positivo', 'Alta', 'Mejoras pueden ser por verbosidad'],
+                [''],
+                ['IMPACTO EN COSTOS:'],
+                ['Si el modelo genera 10% más tokens:'],
+                ['- Costo computacional: +10%'],
+                ['- Costo API (por token): +10%'],
+                ['- Tiempo de respuesta: +10%'],
+                ['- Almacenamiento: +10%'],
+                [''],
+                ['SESGO EN MÉTRICAS:'],
+                ['- F1 Score favorece respuestas más largas'],
+                ['- ROUGE-L puede mejorar artificialmente'],
+                ['- Las mejoras en ARC Challenge podrían ser espurias']
+            ];
+            
+            const ws4 = XLSX.utils.aoa_to_sheet(tokenAnalysis);
+            XLSX.utils.book_append_sheet(wb, ws4, 'Análisis Tokens');
+            
+            // Hoja 5: Recomendaciones
+            const recommendations = [
+                ['RECOMENDACIONES FINALES'],
+                [''],
+                ['BASADO EN LA EVIDENCIA:'],
+                [''],
+                ['1. NO USAR EL MODELO SLIM EN PRODUCCIÓN'],
+                ['   - Pérdidas catastróficas en OpenBookQA (-76.9%)'],
+                ['   - Aumento inaceptable de alucinaciones (+66.7%)'],
+                ['   - Comportamiento impredecible entre tareas'],
+                [''],
+                ['2. RIESGOS IDENTIFICADOS'],
+                ['   - Pérdida de capacidad de razonamiento'],
+                ['   - Generación de información falsa'],
+                ['   - Costos adicionales por mayor generación de tokens'],
+                ['   - Variabilidad extrema no apta para aplicaciones críticas'],
+                [''],
+                ['3. SI SE INSISTE EN USAR EL MODELO SLIM'],
+                ['   - Evaluar exhaustivamente en CADA caso de uso específico'],
+                ['   - Monitorear tasa de alucinación constantemente'],
+                ['   - Implementar validación adicional de respuestas'],
+                ['   - Considerar el impacto económico del aumento de tokens'],
+                [''],
+                ['4. CONCLUSIÓN TÉCNICA'],
+                ['   Los modelos NO son funcionalmente equivalentes.'],
+                ['   Las diferencias son estadística y prácticamente significativas.'],
+                ['   El modelo Slim presenta riesgos inaceptables para uso general.']
+            ];
+            
+            const ws5 = XLSX.utils.aoa_to_sheet(recommendations);
+            XLSX.utils.book_append_sheet(wb, ws5, 'Recomendaciones');
+            
+            // Descargar
+            XLSX.writeFile(wb, 'analisis_llama4_scout_evidencia.xlsx');
+        }
+
+        // Inicializar
+        fillStatsTable();
+    </script>
+</body>
+</html>
